@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard — Enquête Santé</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --green: #16A34A; --green-light: #DCFCE7; --green-dark: #14532D;
+    --bg: #F0FDF4; --surface: #FFFFFF; --text: #1a2e1a; --muted: #6B7280;
+    --border: #D1FAE5;
+  }
+  body { background: var(--bg); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+
+  header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 1rem 2rem; display: flex; align-items: center; justify-content: space-between; }
+  header h1 { font-size: 18px; font-weight: 700; color: var(--text); }
+  header .actions { display: flex; gap: 10px; }
+  .btn { padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: background 0.12s; }
+  .btn:hover { background: var(--green-light); }
+  .btn-green { background: var(--green); color: #fff; border-color: var(--green); }
+  .btn-green:hover { background: #15803D; }
+
+  main { max-width: 1100px; margin: 0 auto; padding: 1.5rem; }
+
+  /* KPI cards */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 1.5rem; }
+  .kpi { background: var(--surface); border-radius: 12px; padding: 1.25rem; border: 1px solid var(--border); }
+  .kpi .label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .kpi .value { font-size: 28px; font-weight: 700; color: var(--text); }
+  .kpi .sub { font-size: 12px; color: var(--green); margin-top: 4px; }
+
+  /* Charts grid */
+  .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 1.5rem; }
+  .chart-card { background: var(--surface); border-radius: 12px; padding: 1.25rem; border: 1px solid var(--border); }
+  .chart-card h3 { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 1rem; }
+  .chart-card canvas { max-height: 220px; }
+
+  .chart-full { grid-column: 1 / -1; }
+
+  /* Table */
+  .table-card { background: var(--surface); border-radius: 12px; border: 1px solid var(--border); overflow: hidden; }
+  .table-card h3 { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; padding: 1.25rem; border-bottom: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; }
+  th { background: #F9FBF9; font-size: 12px; font-weight: 600; color: var(--muted); text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+  td { font-size: 13px; padding: 10px 14px; border-bottom: 1px solid #F3F4F6; color: var(--text); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--green-light); }
+
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .badge-h { background: #DBEAFE; color: #1E40AF; }
+  .badge-f { background: #FCE7F3; color: #9D174D; }
+
+  .loading { text-align: center; padding: 3rem; color: var(--muted); font-size: 14px; }
+  .spinner { display: inline-block; width: 20px; height: 20px; border: 2px solid var(--border); border-top-color: var(--green); border-radius: 50%; animation: spin 0.8s linear infinite; margin-right: 8px; vertical-align: middle; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (max-width: 600px) { .charts-grid { grid-template-columns: 1fr; } .chart-full { grid-column: 1; } }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📊 Tableau de bord — Enquête Santé Cameroun</h1>
+  <div class="actions">
+    <a href="/" class="btn">← Formulaire</a>
+    <a href="/api/export" class="btn btn-green" download>⬇ Export CSV</a>
+    <button class="btn" onclick="loadStats()">↺ Actualiser</button>
+  </div>
+</header>
+
+<main>
+  <div id="content">
+    <div class="loading"><span class="spinner"></span>Chargement des données…</div>
+  </div>
+</main>
+
+<script>
+const COLORS = ['#16A34A','#2563EB','#DC2626','#D97706','#7C3AED','#0891B2','#DB2777','#65A30D','#EA580C','#0D9488'];
+
+async function loadStats() {
+  document.getElementById('content').innerHTML = '<div class="loading"><span class="spinner"></span>Chargement…</div>';
+  try {
+    const res = await fetch('/api/stats');
+    const d = await res.json();
+    render(d);
+  } catch(e) {
+    document.getElementById('content').innerHTML = '<div class="loading">Erreur de chargement.</div>';
+  }
+}
+
+function render(d) {
+  document.getElementById('content').innerHTML = `
+    <div class="kpi-grid" id="kpis"></div>
+    <div class="charts-grid">
+      <div class="chart-card"><h3>Répartition par sexe</h3><canvas id="cSexe"></canvas></div>
+      <div class="chart-card"><h3>Groupes d'âge</h3><canvas id="cAge"></canvas></div>
+      <div class="chart-card chart-full"><h3>Réponses par région</h3><canvas id="cRegion"></canvas></div>
+      <div class="chart-card"><h3>Tabac</h3><canvas id="cTabac"></canvas></div>
+      <div class="chart-card"><h3>Alcool</h3><canvas id="cAlcool"></canvas></div>
+      <div class="chart-card"><h3>Sport</h3><canvas id="cSport"></canvas></div>
+      <div class="chart-card"><h3>Alimentation</h3><canvas id="cAlimentation"></canvas></div>
+    </div>
+    <div class="table-card">
+      <h3>10 dernières réponses</h3>
+      <table>
+        <thead><tr><th>Date</th><th>Âge</th><th>Sexe</th><th>Région</th><th>Tabac</th><th>Alcool</th><th>Sport</th><th>Alimentation</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  `;
+
+  // KPIs
+  const hommes = d.parSexe.find(r => r.sexe === 'Homme')?.count || 0;
+  const femmes = d.parSexe.find(r => r.sexe === 'Femme')?.count || 0;
+  const topRegion = d.parRegion[0] || { region: '—', count: 0 };
+  document.getElementById('kpis').innerHTML = `
+    <div class="kpi"><div class="label">Total réponses</div><div class="value">${d.total}</div></div>
+    <div class="kpi"><div class="label">Hommes</div><div class="value">${hommes}</div><div class="sub">${d.total ? Math.round(hommes/d.total*100) : 0}%</div></div>
+    <div class="kpi"><div class="label">Femmes</div><div class="value">${femmes}</div><div class="sub">${d.total ? Math.round(femmes/d.total*100) : 0}%</div></div>
+    <div class="kpi"><div class="label">Région dominante</div><div class="value" style="font-size:16px;margin-top:4px">${topRegion.region}</div><div class="sub">${topRegion.count} réponses</div></div>
+  `;
+
+  // Sexe doughnut
+  makeChart('cSexe', 'doughnut',
+    d.parSexe.map(r => r.sexe),
+    d.parSexe.map(r => parseInt(r.count)),
+    ['#2563EB','#DB2777']
+  );
+
+  // Âge bar
+  makeChart('cAge', 'bar',
+    d.parAgeGroupe.map(r => r.groupe),
+    d.parAgeGroupe.map(r => parseInt(r.count)),
+    COLORS
+  );
+
+  // Région horizontale
+  makeChart('cRegion', 'bar',
+    d.parRegion.map(r => r.region),
+    d.parRegion.map(r => parseInt(r.count)),
+    COLORS,
+    true
+  );
+
+  // Habitudes
+  makeChart('cTabac', 'doughnut',
+    d.habitudes.tabac.map(r => r.tabac),
+    d.habitudes.tabac.map(r => parseInt(r.count)),
+    COLORS
+  );
+  makeChart('cAlcool', 'doughnut',
+    d.habitudes.alcool.map(r => r.alcool),
+    d.habitudes.alcool.map(r => parseInt(r.count)),
+    COLORS
+  );
+  makeChart('cSport', 'doughnut',
+    d.habitudes.sport.map(r => r.sport),
+    d.habitudes.sport.map(r => parseInt(r.count)),
+    COLORS
+  );
+  makeChart('cAlimentation', 'doughnut',
+    d.habitudes.alimentation.map(r => r.alimentation),
+    d.habitudes.alimentation.map(r => parseInt(r.count)),
+    COLORS
+  );
+
+  // Table
+  const tbody = document.getElementById('tbody');
+  if (d.recentes.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#9CA3AF;padding:2rem;">Aucune réponse pour le moment.</td></tr>';
+  } else {
+    tbody.innerHTML = d.recentes.map(r => `
+      <tr>
+        <td>${r.date}</td>
+        <td>${r.age} ans</td>
+        <td><span class="badge ${r.sexe==='Homme'?'badge-h':'badge-f'}">${r.sexe}</span></td>
+        <td>${r.region}</td>
+        <td>${r.tabac}</td>
+        <td>${r.alcool}</td>
+        <td>${r.sport}</td>
+        <td>${r.alimentation}</td>
+      </tr>`).join('');
+  }
+}
+
+function makeChart(id, type, labels, data, colors, horizontal=false) {
+  new Chart(document.getElementById(id), {
+    type,
+    data: {
+      labels,
+      datasets: [{ data, backgroundColor: colors, borderWidth: type === 'doughnut' ? 2 : 0, borderColor: '#fff' }]
+    },
+    options: {
+      responsive: true,
+      indexAxis: horizontal ? 'y' : 'x',
+      plugins: {
+        legend: { position: type === 'doughnut' ? 'right' : 'none', labels: { font: { size: 12 }, boxWidth: 12 } }
+      },
+      scales: type === 'bar' ? {
+        x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+        y: { grid: { color: '#F3F4F6' }, ticks: { font: { size: 11 } } }
+      } : {}
+    }
+  });
+}
+
+loadStats();
+</script>
+</body>
+</html>

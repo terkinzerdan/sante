@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Enquête Santé Cameroun</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --green: #16A34A;
+    --green-light: #DCFCE7;
+    --green-dark: #14532D;
+    --red: #DC2626;
+    --bg: #F0FDF4;
+    --surface: #FFFFFF;
+    --text: #1a2e1a;
+    --muted: #6B7280;
+    --border: #D1FAE5;
+  }
+  body { background: var(--bg); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; padding: 2rem 1rem; }
+
+  .container { max-width: 580px; margin: 0 auto; }
+
+  header { text-align: center; margin-bottom: 2rem; }
+  header .badge { display: inline-flex; align-items: center; gap: 6px; background: var(--green-light); color: var(--green-dark); font-size: 12px; font-weight: 600; padding: 4px 14px; border-radius: 999px; margin-bottom: 12px; letter-spacing: 0.5px; }
+  header h1 { font-size: 26px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+  header p { font-size: 14px; color: var(--muted); line-height: 1.6; }
+
+  .card { background: var(--surface); border-radius: 16px; padding: 2rem; border: 1px solid var(--border); margin-bottom: 1.5rem; }
+  .card h2 { font-size: 14px; font-weight: 600; color: var(--green); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 8px; }
+  .card h2::before { content: ''; display: block; width: 4px; height: 16px; background: var(--green); border-radius: 2px; }
+
+  .field { margin-bottom: 1.25rem; }
+  .field:last-child { margin-bottom: 0; }
+  label { display: block; font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+  label span { color: var(--red); margin-left: 2px; }
+  input[type=number], select {
+    width: 100%; padding: 10px 14px; border: 1.5px solid #D1D5DB; border-radius: 8px;
+    font-size: 15px; color: var(--text); background: #FAFAFA; outline: none;
+    transition: border-color 0.15s;
+  }
+  input[type=number]:focus, select:focus { border-color: var(--green); background: #fff; }
+
+  .radio-group { display: flex; gap: 8px; flex-wrap: wrap; }
+  .radio-group input[type=radio] { display: none; }
+  .radio-group label {
+    display: inline-flex; align-items: center; padding: 8px 16px;
+    border: 1.5px solid #D1D5DB; border-radius: 8px; font-size: 14px;
+    font-weight: 400; cursor: pointer; transition: all 0.12s; background: #FAFAFA;
+  }
+  .radio-group input[type=radio]:checked + label {
+    background: var(--green-light); border-color: var(--green); color: var(--green-dark); font-weight: 600;
+  }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .submit-btn {
+    width: 100%; padding: 14px; background: var(--green); color: #fff;
+    border: none; border-radius: 10px; font-size: 16px; font-weight: 600;
+    cursor: pointer; transition: background 0.15s, transform 0.1s; margin-top: 0.5rem;
+  }
+  .submit-btn:hover { background: #15803D; }
+  .submit-btn:active { transform: scale(0.99); }
+  .submit-btn:disabled { background: #9CA3AF; cursor: default; }
+
+  .msg { padding: 12px 16px; border-radius: 8px; font-size: 14px; margin-top: 12px; display: none; }
+  .msg.success { background: var(--green-light); color: var(--green-dark); border: 1px solid #86EFAC; display: block; }
+  .msg.error { background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; display: block; }
+
+  footer { text-align: center; font-size: 12px; color: var(--muted); margin-top: 2rem; }
+  footer a { color: var(--green); text-decoration: none; }
+
+  @media (max-width: 480px) { .grid2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="badge">🇨🇲 Cameroun</div>
+    <h1>Enquête Santé Nationale</h1>
+    <p>Participez à cette enquête anonyme pour contribuer à l'amélioration de la santé publique au Cameroun. Toutes les réponses sont confidentielles.</p>
+  </header>
+
+  <form id="form">
+    <!-- Section 1 : Profil -->
+    <div class="card">
+      <h2>Profil</h2>
+      <div class="grid2">
+        <div class="field">
+          <label for="age">Âge <span>*</span></label>
+          <input type="number" id="age" name="age" min="1" max="120" placeholder="Ex: 35" required>
+        </div>
+        <div class="field">
+          <label>Sexe <span>*</span></label>
+          <div class="radio-group">
+            <input type="radio" name="sexe" id="m" value="Homme" required>
+            <label for="m">Homme</label>
+            <input type="radio" name="sexe" id="f" value="Femme">
+            <label for="f">Femme</label>
+          </div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="region">Région <span>*</span></label>
+        <select id="region" name="region" required>
+          <option value="">— Sélectionnez votre région —</option>
+          <option>Adamaoua</option>
+          <option>Centre</option>
+          <option>Est</option>
+          <option>Extrême-Nord</option>
+          <option>Littoral</option>
+          <option>Nord</option>
+          <option>Nord-Ouest</option>
+          <option>Ouest</option>
+          <option>Sud</option>
+          <option>Sud-Ouest</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Section 2 : Habitudes -->
+    <div class="card">
+      <h2>Habitudes de vie</h2>
+
+      <div class="field">
+        <label>Tabac <span>*</span></label>
+        <div class="radio-group">
+          <input type="radio" name="tabac" id="t0" value="Non-fumeur" required>
+          <label for="t0">Non-fumeur</label>
+          <input type="radio" name="tabac" id="t1" value="Occasionnel">
+          <label for="t1">Occasionnel</label>
+          <input type="radio" name="tabac" id="t2" value="Régulier">
+          <label for="t2">Régulier</label>
+          <input type="radio" name="tabac" id="t3" value="Ex-fumeur">
+          <label for="t3">Ex-fumeur</label>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Alcool <span>*</span></label>
+        <div class="radio-group">
+          <input type="radio" name="alcool" id="a0" value="Jamais" required>
+          <label for="a0">Jamais</label>
+          <input type="radio" name="alcool" id="a1" value="Occasionnel">
+          <label for="a1">Occasionnel</label>
+          <input type="radio" name="alcool" id="a2" value="Modéré">
+          <label for="a2">Modéré</label>
+          <input type="radio" name="alcool" id="a3" value="Fréquent">
+          <label for="a3">Fréquent</label>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Activité sportive <span>*</span></label>
+        <div class="radio-group">
+          <input type="radio" name="sport" id="s0" value="Sédentaire" required>
+          <label for="s0">Sédentaire</label>
+          <input type="radio" name="sport" id="s1" value="Légère">
+          <label for="s1">Légère</label>
+          <input type="radio" name="sport" id="s2" value="Modérée">
+          <label for="s2">Modérée</label>
+          <input type="radio" name="sport" id="s3" value="Intensive">
+          <label for="s3">Intensive</label>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Alimentation <span>*</span></label>
+        <div class="radio-group">
+          <input type="radio" name="alimentation" id="al0" value="Déséquilibrée" required>
+          <label for="al0">Déséquilibrée</label>
+          <input type="radio" name="alimentation" id="al1" value="Correcte">
+          <label for="al1">Correcte</label>
+          <input type="radio" name="alimentation" id="al2" value="Équilibrée">
+          <label for="al2">Équilibrée</label>
+          <input type="radio" name="alimentation" id="al3" value="Très saine">
+          <label for="al3">Très saine</label>
+        </div>
+      </div>
+    </div>
+
+    <button type="submit" class="submit-btn" id="submit-btn">Soumettre ma réponse</button>
+    <div class="msg" id="msg"></div>
+  </form>
+
+  <footer>
+    Données anonymes et confidentielles — <a href="/dashboard.html">Tableau de bord</a>
+  </footer>
+</div>
+
+<script>
+document.getElementById('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById('submit-btn');
+  const msg = document.getElementById('msg');
+  msg.className = 'msg';
+  msg.textContent = '';
+  btn.disabled = true;
+  btn.textContent = 'Envoi en cours…';
+
+  const data = {
+    age: parseInt(document.getElementById('age').value),
+    sexe: document.querySelector('input[name=sexe]:checked')?.value,
+    region: document.getElementById('region').value,
+    tabac: document.querySelector('input[name=tabac]:checked')?.value,
+    alcool: document.querySelector('input[name=alcool]:checked')?.value,
+    sport: document.querySelector('input[name=sport]:checked')?.value,
+    alimentation: document.querySelector('input[name=alimentation]:checked')?.value,
+  };
+
+  if (!data.sexe || !data.region || !data.tabac || !data.alcool || !data.sport || !data.alimentation) {
+    msg.textContent = 'Veuillez répondre à toutes les questions.';
+    msg.className = 'msg error';
+    btn.disabled = false;
+    btn.textContent = 'Soumettre ma réponse';
+    return;
+  }
+
+  try {
+    const res = await fetch('/api/enquetes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    const json = await res.json();
+    if (res.ok) {
+      msg.textContent = '✓ ' + json.message;
+      msg.className = 'msg success';
+      document.getElementById('form').reset();
+      btn.textContent = 'Réponse envoyée !';
+      setTimeout(() => { btn.disabled = false; btn.textContent = 'Soumettre ma réponse'; }, 3000);
+    } else {
+      throw new Error(json.error);
+    }
+  } catch (err) {
+    msg.textContent = '✗ ' + (err.message || 'Erreur réseau.');
+    msg.className = 'msg error';
+    btn.disabled = false;
+    btn.textContent = 'Soumettre ma réponse';
+  }
+});
+</script>
+</body>
+</html>
